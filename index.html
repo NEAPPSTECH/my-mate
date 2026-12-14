@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Mate Bill</title>
+<meta name="claude:search" content="My Mate Bill is a cheeky pay-per-use alibi app: pick an excuse, name who you were with, and a fake friend texts your phone a believable message like 'shame the boxing went on so long'. Dark, dry-humoured mobile-first form with a live phone preview of the text. Also known as an alibi texter or excuse generator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#111317;--panel:#1a1d23;--line:#2b2f38;--ink:#f1ede6;--mute:#a19b92;--acc:#ff5a47;--sup:#6f86ff;--bub:#262a33}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.05;margin:0}
+.band{padding-block:clamp(24px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{padding-bottom:8px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:12px}
+.logo svg{flex:none}
+h1{font-size:clamp(34px,5vw,52px);font-weight:900;letter-spacing:-.02em}
+.sub{color:var(--mute);margin:10px 0 0;max-width:60ch}
+.price{border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-weight:600;white-space:nowrap}
+.price b{color:var(--acc)}
+main.band{padding-top:24px}
+.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(20px,4vw,56px);align-items:start}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}.phonecol{order:-1}}
+form{display:grid;gap:22px}
+fieldset{border:0;margin:0;padding:0;display:grid;gap:10px}
+legend{font-family:Archivo,sans-serif;font-weight:800;font-size:20px;margin-bottom:10px;padding:0}
+legend small{display:block;font:400 14px Inter,sans-serif;color:var(--mute);margin-top:4px}
+label{font-size:14px;color:var(--mute);display:grid;gap:6px}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-height:48px;width:100%}
+textarea{resize:vertical;min-height:96px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--sup);outline-offset:2px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:600 15px Inter,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:10px 16px;min-height:44px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px;gap:4px;flex-wrap:wrap}
+.seg button{font:600 15px Inter,sans-serif;color:var(--mute);background:none;border:0;border-radius:999px;padding:10px 16px;min-height:40px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--acc);color:#fff}
+.hint{font-size:14px;color:var(--mute);margin:0}
+.pay{font:800 19px Archivo,sans-serif;background:var(--acc);color:#fff;border:0;border-radius:14px;padding:16px 22px;min-height:56px;cursor:pointer;width:100%}
+.pay:hover{filter:brightness(1.08)}
+.pay[disabled]{opacity:.6;cursor:wait}
+.err{color:#ff9b8f;font-size:15px;margin:0;min-height:1em}
+/* phone */
+.phonecol{position:sticky;top:24px}
+@media(max-width:820px){.phonecol{position:static}}
+.phone{margin:0 auto;width:min(340px,100%);aspect-ratio:9/17.5;background:linear-gradient(160deg,#30343d,#16181d);border-radius:44px;padding:12px;box-shadow:0 30px 60px -20px #000,inset 0 0 0 1px #444955}
+@media(max-width:820px){.phone{aspect-ratio:auto;height:440px}}
+.screen{height:100%;background:#0b0c0f;border-radius:34px;overflow:hidden;display:flex;flex-direction:column}
+.sbar{display:flex;justify-content:space-between;padding:12px 22px 4px;font:600 13px Inter,sans-serif}
+.who{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0 12px;border-bottom:1px solid #1f2229}
+.av{width:46px;height:46px;border-radius:50%;background:var(--sup);display:grid;place-items:center;font:900 20px Archivo,sans-serif;color:#fff}
+.who span{font-size:13px}
+.thread{flex:1;padding:16px 14px;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;overflow:auto}
+.stamp{text-align:center;font-size:13px;color:var(--mute)}
+.bubble{align-self:flex-start;max-width:86%;background:var(--bub);padding:10px 14px;border-radius:20px 20px 20px 6px;font-size:15px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}
+.screen.wa .bubble{background:#1f2c34;border-radius:6px 14px 14px 14px}
+.screen.wa{background:#0d1418}
+.bubble.new{animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{transform:translateY(12px) scale(.9);opacity:0}}
+.tools{display:flex;gap:8px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+.ghost{font:600 15px Inter,sans-serif;color:var(--ink);background:none;border:1px solid var(--line);border-radius:999px;padding:10px 18px;min-height:44px;cursor:pointer}
+.ghost:hover{border-color:var(--mute)}
+/* how */
+.how{background:var(--panel);border-top:1px solid var(--line)}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:clamp(16px,3vw,40px);margin-top:24px}
+.steps h3{font-size:22px;margin-bottom:6px}
+.steps p{margin:0;color:var(--mute)}
+.steps .n{font:900 44px Archivo,sans-serif;color:var(--acc);line-height:1}
+h2{font-size:clamp(28px,3.4vw,40px);font-weight:900}
+footer{color:var(--mute);font-size:14px}
+footer p{margin:4px 0;max-width:75ch}
+/* toast */
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:14px 20px;border-radius:14px;font-weight:600;max-width:calc(100% - 32px);box-shadow:0 10px 30px #0008;display:none}
+.toast.on{display:block}
+@media(prefers-reduced-motion:reduce){.bubble.new{animation:none}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap top">
+    <div>
+      <div class="logo">
+        <svg width="52" height="52" viewBox="0 0 52 52" aria-hidden="true"><rect width="52" height="52" rx="16" fill="#6f86ff"/><path d="M12 18a6 6 0 0 1 6-6h16a6 6 0 0 1 6 6v10a6 6 0 0 1-6 6h-9l-7 6v-6a6 6 0 0 1-6-6z" fill="#fff"/><circle cx="20" cy="23" r="2.2" fill="#111317"/><circle cx="26" cy="23" r="2.2" fill="#111317"/><circle cx="32" cy="23" r="2.2" fill="#111317"/></svg>
+        <h1>My Mate Bill</h1>
+      </div>
+      <p class="sub">Tell Bill where you've "been". Bill texts you something that sounds exactly like a mate would. You leave your phone face-up on the kitchen counter. Bill takes it from there.</p>
+    </div>
+    <div class="price"><b id="priceTag">£5</b> a go. Bill's not cheap, but he's discreet.</div>
+  </div>
+</header>
+
+<main class="band">
+  <div class="wrap grid">
+    <form id="f" novalidate>
+      <fieldset>
+        <legend>Who's your mate?<small>The name Bill goes by. Save the number he texts from under this name.</small></legend>
+        <div class="row">
+          <label>Fake friend's name<input id="friend" value="Bill" maxlength="30" autocomplete="off"></label>
+          <label>Real people you were with<input id="names" value="Dave, Priya" maxlength="80" placeholder="Dave, Priya" autocomplete="off"></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>The excuse</legend>
+        <div class="chips" id="excuses" role="group" aria-label="Excuse"></div>
+        <label id="customWrap" hidden>What's the story?<input id="custom" maxlength="80" placeholder="e.g. a christening that turned into a karaoke night"></label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Cover or get ahead of it?<small>After the fact, or plant the seed before you go out.</small></legend>
+        <div class="seg" id="mode" role="group" aria-label="Timing">
+          <button type="button" data-v="post" aria-pressed="true">Cover me (after)</button>
+          <button type="button" data-v="pre" aria-pressed="false">Pre-empt it (before)</button>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>The message<small>Bill wrote this. Tweak it if he's got your voice wrong.</small></legend>
+        <textarea id="text" maxlength="480"></textarea>
+      </fieldset>
+
+      <fieldset>
+        <legend>When and where</legend>
+        <div class="row">
+          <label>Send it<select id="when">
+            <option value="0">Right now</option>
+            <option value="15">In 15 minutes</option>
+            <option value="30">In 30 minutes</option>
+            <option value="60">In an hour</option>
+            <option value="at">At a set time…</option>
+          </select></label>
+          <label id="atWrap" hidden>Time<input id="at" type="datetime-local"></label>
+          <label>Your mobile<input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="07700 900123"></label>
+        </div>
+        <div class="seg" id="channel" role="group" aria-label="Channel">
+          <button type="button" data-v="sms" aria-pressed="true">Text message</button>
+          <button type="button" data-v="whatsapp" aria-pressed="false">WhatsApp</button>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>You<small>First time? This is your sign-up. We remember you on this device.</small></legend>
+        <div class="row">
+          <label>Your name<input id="name" autocomplete="name"></label>
+          <label>Email for the receipt<input id="email" type="email" autocomplete="email"></label>
+        </div>
+      </fieldset>
+
+      <label id="codeWrap" hidden>Access code<small class="hint">Ask whoever sent you the link.</small><input id="code" autocomplete="off"></label>
+      <p class="err" id="err" role="alert"></p>
+      <button class="pay" id="pay" type="submit">Pay £5 and send Bill in</button>
+      <p class="hint" id="modeHint"></p>
+    </form>
+
+    <aside class="phonecol" aria-label="Preview of the message">
+      <div class="phone">
+        <div class="screen" id="screen">
+          <div class="sbar"><span id="clock">23:47</span><span>5G ▮▮▮</span></div>
+          <div class="who"><div class="av" id="av">B</div><span id="whoName">Bill</span></div>
+          <div class="thread" id="thread">
+            <div class="stamp" id="stamp">Today 23:47</div>
+            <div class="bubble" id="bubble"></div>
+          </div>
+        </div>
+      </div>
+      <div class="tools">
+        <button type="button" class="ghost" id="reroll">Bill, try another one</button>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<section class="band how">
+  <div class="wrap">
+    <h2>How it works</h2>
+    <div class="steps">
+      <div><div class="n">1</div><h3>Pick your story</h3><p>Boxing went 12 rounds. Someone's birthday. A sofa that wouldn't go up the stairs. Name the real people you were with so it rings true.</p></div>
+      <div><div class="n">2</div><h3>Pay a fiver</h3><p>One payment, one message. No subscription, no "Bill Premium", no awkward bank statement line beyond a polite little charge.</p></div>
+      <div><div class="n">3</div><h3>Bill texts you</h3><p>Now, later, or before you even leave the house. Save his number as your fake friend's name and he just looks like a mate who's slightly too pleased you came out.</p></div>
+    </div>
+  </div>
+</section>
+
+<footer class="band">
+  <div class="wrap">
+    <p>Bill is not a real person. Bill has never been to a boxing match. Bill does not attend birthdays.</p>
+    <p>For harmless late nights only. If you need Bill for something properly dodgy, Bill would like you to have a word with yourself.</p>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+
+const EXCUSES = [
+  {id:'boxing', label:'The boxing ran long',
+   post:["Great seeing you mate. Shame the boxing lasted so long — hope you didn't get in trouble!",
+         "Cheers for tonight. Whoever booked a 9-fight undercard owes us both an apology. {names} say hi.",
+         "Sorry for keeping you out. Main event didn't start till gone midnight, absolute joke."],
+   pre:["Still on for the boxing tonight? Heads up, main event won't start till late so don't promise anyone an early one.",
+        "Got the tickets. {names} are coming too. Card's stacked so it'll be a late finish, sorry in advance."]},
+  {id:'bday', label:"Someone's birthday",
+   post:["Great night! I didn't know {n1} had so many friends.",
+         "Thanks for staying for {n1}'s birthday. The speeches went on a bit didn't they. Hope you got home OK.",
+         "Cheers for sticking around tonight — {n1} would've been gutted if you'd left before the cake."],
+   pre:["Don't forget {n1}'s birthday drinks tonight. Apparently there's a 'plan'. God help us.",
+        "{n1}'s birthday thing tonight — {names} are all going. Don't think it'll be an early finish."]},
+  {id:'work', label:'Work do',
+   post:["Survived the work do then. Sorry you got cornered by {n1} — that story about the extension was 40 minutes minimum.",
+         "Good to see you tonight. Taxi queue was a disgrace, hope you made it back alright.",
+         "Never again with a work do on a weeknight. Thanks for keeping me sane."],
+   pre:["Reminder it's the work thing tonight. Last year it went on till 1am so maybe warn the household."]},
+  {id:'footy', label:'Extra time and penalties',
+   post:["What a game. Extra time AND penalties, my heart can't take it. Cheers for coming.",
+         "Good night. Shame about the trains after — {names} reckon it's the worst they've seen."],
+   pre:["Kick off's later than we thought tonight. Knowing our luck it'll go to extra time."]},
+  {id:'move', label:'Helping someone move',
+   post:["Can't thank you enough for helping {n1} move. Who owns that many books. Owe you a pint.",
+         "Cheers for today. That sofa was never going up those stairs, but we gave it everything."],
+   pre:["Still alright to help {n1} move today? They swear it's 'only a few boxes'. It is not only a few boxes."]},
+  {id:'car', label:'Car trouble',
+   post:["Sorry again about tonight — the breakdown lot said 90 minutes and meant 3 hours. Thanks for waiting with me.",
+         "Thanks for the rescue. Never buying a car off {n1} again."],
+   pre:["Car's making that noise again. Might need you to follow me home later, could be a late one."]},
+  {id:'quiz', label:'Quiz tie-break',
+   post:["Robbed on the tie-break. How were we meant to know the height of the Shard. Good effort though.",
+         "Great night. {names} were unbearable after the music round. Hope you weren't too late back."],
+   pre:["Quiz tonight, {names} are in. Last time it went to a tie-break so don't wait up."]},
+  {id:'custom', label:'Something else',
+   post:["Great seeing you tonight. Sorry {thing} went on so long — hope you didn't get in trouble!",
+         "Cheers for coming to {thing}. {names} said it was the best night they've had in ages."],
+   pre:["Still on for {thing} tonight? {names} are coming. Could be a late one, just saying."]}
+];
+
+const KEY = 'mmb.v1';
+let store = {};
+try { store = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
+const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch {} };
+
+const st = { excuse: store.excuse || 'boxing', mode: 'post', channel: store.channel || 'sms', pick: 0, edited: false };
+for (const k of ['friend','names','phone','name','email','code']) if (store[k]) $(k).value = store[k];
+
+let cfg = { free: false, price: 500, offline: true };
+
+function listNames() {
+  const n = $('names').value.split(/,|&| and /i).map(s => s.trim()).filter(Boolean);
+  return n.length ? n : ['everyone'];
+}
+function joinNames(n) { return n.length < 2 ? n[0] : n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1]; }
+
+function compose() {
+  const ex = EXCUSES.find(e => e.id === st.excuse);
+  const list = ex[st.mode];
+  const t = list[st.pick % list.length];
+  const n = listNames();
+  const thing = $('custom').value.trim() || 'the thing';
+  return t.replace(/\{names\}/g, joinNames(n)).replace(/\{n1\}/g, n[0]).replace(/\{thing\}/g, thing);
+}
+
+function renderChips() {
+  $('excuses').innerHTML = EXCUSES.map(e =>
+    `<button type="button" class="chip" data-id="${e.id}" aria-pressed="${e.id === st.excuse}">${e.label}</button>`).join('');
+  $('customWrap').hidden = st.excuse !== 'custom';
+}
+function setSeg(id, v) { for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.v === v); }
+
+function refreshText(force) {
+  if (force || !st.edited) { $('text').value = compose(); st.edited = false; }
+  preview(true);
+}
+
+function sendTime() {
+  const w = $('when').value;
+  if (w === 'at') return $('at').value ? new Date($('at').value) : null;
+  return new Date(Date.now() + Number(w) * 60000);
+}
+const hhmm = d => d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+
+function preview(animate) {
+  const friend = $('friend').value.trim() || 'Bill';
+  $('whoName').textContent = friend;
+  $('av').textContent = friend[0].toUpperCase();
+  const b = $('bubble');
+  b.textContent = $('text').value || '…';
+  if (animate) { b.classList.remove('new'); void b.offsetWidth; b.classList.add('new'); }
+  const d = sendTime() || new Date();
+  $('clock').textContent = hhmm(d);
+  $('stamp').textContent = `${st.channel === 'whatsapp' ? 'WhatsApp' : 'Text message'} · ${hhmm(d)}`;
+  $('screen').classList.toggle('wa', st.channel === 'whatsapp');
+  $('pay').textContent = cfg.free && !cfg.offline ? `Send ${friend} in (free while testing)` : `Pay £${(cfg.price / 100).toFixed(cfg.price % 100 ? 2 : 0)} and send ${friend} in`;
+}
+
+// events
+$('excuses').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  st.excuse = b.dataset.id; st.pick = 0; renderChips(); refreshText(true);
+});
+$('mode').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  st.mode = b.dataset.v; st.pick = 0; setSeg('mode', st.mode); refreshText(true);
+});
+$('channel').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  st.channel = b.dataset.v; setSeg('channel', st.channel); preview(false);
+});
+$('reroll').addEventListener('click', () => { st.pick++; refreshText(true); });
+$('names').addEventListener('input', () => refreshText(false));
+$('custom').addEventListener('input', () => refreshText(false));
+$('friend').addEventListener('input', () => preview(false));
+$('text').addEventListener('input', () => { st.edited = true; preview(false); });
+$('when').addEventListener('change', () => { $('atWrap').hidden = $('when').value !== 'at'; preview(false); });
+$('at').addEventListener('change', () => preview(false));
+
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 5000);
+}
+
+$('f').addEventListener('submit', async e => {
+  e.preventDefault();
+  $('err').textContent = '';
+  const phone = $('phone').value.trim();
+  const when = sendTime();
+  if (!/^[+\d][\d\s()-]{8,}$/.test(phone)) { $('err').textContent = "Bill needs your mobile number. He can't text a pigeon."; $('phone').focus(); return; }
+  if (!when) { $('err').textContent = 'Pick a time for Bill.'; $('at').focus(); return; }
+  if (!$('text').value.trim()) { $('err').textContent = 'Bill needs something to say.'; return; }
+
+  Object.assign(store, { friend: $('friend').value, names: $('names').value, phone, name: $('name').value, email: $('email').value, code: $('code').value, excuse: st.excuse, channel: st.channel });
+  persist();
+
+  const body = { friend: $('friend').value, text: $('text').value, phone, channel: st.channel, sendAt: when.toISOString(), name: $('name').value, email: $('email').value, code: $('code').value };
+  const friend = $('friend').value.trim() || 'Bill';
+
+  if (cfg.offline) {
+    preview(true);
+    toast(`Preview only: in the live app you'd pay £5 here and ${friend} would text ${phone} at ${hhmm(when)}.`);
+    return;
+  }
+  $('pay').disabled = true;
+  try {
+    const r = await fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || 'Something went wrong.');
+    if (j.checkoutUrl) { location.href = j.checkoutUrl; return; }
+    toast(`Done. ${friend} will be in touch at ${hhmm(new Date(j.sendAt))}. Act surprised.`);
+  } catch (err) {
+    $('err').textContent = err.message;
+  } finally { $('pay').disabled = false; }
+});
+
+// boot
+renderChips(); setSeg('channel', st.channel); refreshText(true);
+fetch('/api/config').then(r => r.ok ? r.json() : Promise.reject()).then(c => {
+  cfg = { ...c, offline: false }; preview(false);
+  $('codeWrap').hidden = !c.needsCode;
+  $('modeHint').textContent = !c.liveSending ? 'Demo mode: nothing is actually sent.' : c.free ? 'Free while Bill is in testing. No card needed.' : '';
+}).catch(() => { $('modeHint').textContent = 'Preview of the app: nothing is charged or sent from here.'; });
+
+const q = new URLSearchParams(location.search);
+if (q.get('paid')) toast(`Paid. ${store.friend || 'Bill'} is on it. Act natural.`);
+if (q.get('cancelled')) toast("Payment cancelled. You're on your own, pal.");
+}
+</script>
+</body>
+</html>
