@@ -1,6 +1,9 @@
 // My Mate Bill — pay £5, get a text from a "mate" that backs up your story.
-// Zero-key demo mode: if Stripe/Twilio keys are missing, payment is skipped and
-// messages are logged instead of sent.
+//
+// No database. With Stripe on, each paid message lives in its Stripe payment's
+// metadata until it is sent, then the phone number and text are wiped from it.
+// Stripe's payment record is the only thing kept (needed for tax anyway).
+// Without Stripe (demo / friends testing) orders live in memory.
 
 const fs = require('fs');
 const path = require('path');
@@ -17,18 +20,15 @@ try {
 
 const env = process.env;
 const PORT = env.PORT || 3000;
-const BASE_URL = env.BASE_URL || `http://localhost:${PORT}`;
+const BASE_URL = (env.BASE_URL || `http://localhost:${PORT}`).replace(/\/$/, '');
 const PRICE = Number(env.PRICE_PENCE || 500);
 const STRIPE = !!env.STRIPE_SECRET_KEY;
 const TWILIO = !!(env.TWILIO_ACCOUNT_SID && env.TWILIO_AUTH_TOKEN);
-const ACCESS_CODE = (env.ACCESS_CODE || '').trim();      // stops strangers spending your Twilio credit
-const MAX_PER_DAY = Number(env.MAX_PER_DAY || 5);       // per phone number
-
-// --- JSON file store: users + orders ---
-const DB_FILE = path.join(__dirname, 'data.json');
-let db = { users: {}, orders: {} };
-try { db = JSON.parse(fs.readFileSync(DB_FILE, 'utf8')); } catch {}
-const save = () => fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2));
+const ACCESS_CODE = (env.ACCESS_CODE || '').trim();   // stops strangers spending your Twilio credit while testing
+const MAX_PER_DAY = Number(env.MAX_PER_DAY || 5);    // per phone number
+const SENDER_IS_NAME = (env.TWILIO_SMS_FROM || 'friend').trim().toLowerCase() === 'friend';
+const OPERATOR = env.OPERATOR_NAME || 'My Mate Bill';
+const CONTACT = env.CONTACT_EMAIL || 'the email address shown on this website';
 
 // UK-friendly phone normalising: 07700 900123 -> +447700900123
 function normPhone(p) {
@@ -37,75 +37,49 @@ function normPhone(p) {
   if (s.startsWith('07')) s = '+44' + s.slice(1);
   return /^\+\d{10,15}$/.test(s) ? s : null;
 }
-
 const clean = (s, n) => String(s || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
+// SMS sender names: max 11 letters/digits/spaces, at least one letter
+function senderName(friend) {
+  const s = String(friend || '').replace(/[^A-Za-z0-9 ]/g, '').trim().slice(0, 11).trim();
+  return /[A-Za-z]/.test(s) ? s : 'Bill';
+}
+
+// --- daily limit per phone (in memory; resets on restart, which is fine) ---
+const recent = new Map();
+function overLimit(phone) {
+  const now = Date.now();
+  const list = (recent.get(phone) || []).filter(t => now - t < 864e5);
+  recent.set(phone, list);
+  return list.length >= MAX_PER_DAY;
+}
+const countUse = phone => recent.get(phone).push(Date.now());
 
 // --- Twilio send (REST, no SDK) ---
-async function sendMessage(order) {
-  const to = order.channel === 'whatsapp' ? `whatsapp:${order.phone}` : order.phone;
-  const from = order.channel === 'whatsapp' ? `whatsapp:${env.TWILIO_WHATSAPP_FROM}` : env.TWILIO_SMS_FROM;
+async function sendMessage(o) {
+  const sms = o.channel !== 'whatsapp';
+  const to = sms ? o.phone : `whatsapp:${o.phone}`;
+  const from = sms ? (SENDER_IS_NAME ? senderName(o.friend) : env.TWILIO_SMS_FROM) : `whatsapp:${env.TWILIO_WHATSAPP_FROM}`;
   if (!TWILIO) {
-    console.log(`[demo] would send ${order.channel} to ${order.phone}: "${order.text}"`);
-    return { demo: true };
+    console.log(`[demo] would send ${o.channel} from "${from}" to ${o.phone}: "${o.text}"`);
+    return 'demo';
   }
   const auth = Buffer.from(`${env.TWILIO_ACCOUNT_SID}:${env.TWILIO_AUTH_TOKEN}`).toString('base64');
   const r = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${env.TWILIO_ACCOUNT_SID}/Messages.json`, {
     method: 'POST',
     headers: { Authorization: `Basic ${auth}`, 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ To: to, From: from, Body: order.text }),
+    body: new URLSearchParams({ To: to, From: from, Body: o.text }),
   });
   const j = await r.json();
   if (!r.ok) throw new Error(j.message || 'Twilio error');
-  return { sid: j.sid };
-}
-
-// --- scheduling (survives restarts: pending jobs reloaded on boot) ---
-const timers = {};
-function schedule(order) {
-  clearTimeout(timers[order.id]);
-  const wait = Math.max(0, new Date(order.sendAt).getTime() - Date.now());
-  timers[order.id] = setTimeout(() => dispatch(order.id), Math.min(wait, 2 ** 31 - 1));
-}
-async function dispatch(id) {
-  const o = db.orders[id];
-  if (!o || o.status !== 'paid') return;
-  if (new Date(o.sendAt) > Date.now()) return schedule(o);
-  try {
-    const r = await sendMessage(o);
-    o.status = 'sent'; o.sentAt = new Date().toISOString(); o.twilio = r;
-  } catch (e) {
-    o.status = 'failed'; o.error = e.message;
-    console.error('send failed', id, e.message);
-  }
-  save();
-}
-for (const o of Object.values(db.orders)) if (o.status === 'paid') schedule(o);
-
-function markPaid(id) {
-  const o = db.orders[id];
-  if (!o || o.status !== 'pending') return;
-  o.status = 'paid'; o.paidAt = new Date().toISOString();
-  save(); schedule(o);
+  return j.sid;
 }
 
 // --- Stripe (REST, no SDK) ---
-async function stripeCheckout(order) {
-  const body = new URLSearchParams({
-    mode: 'payment',
-    'line_items[0][quantity]': '1',
-    'line_items[0][price_data][currency]': 'gbp',
-    'line_items[0][price_data][unit_amount]': String(PRICE),
-    'line_items[0][price_data][product_data][name]': `A text from ${order.friend}`,
-    'metadata[orderId]': order.id,
-    customer_email: order.email || '',
-    success_url: `${BASE_URL}/?paid=${order.id}`,
-    cancel_url: `${BASE_URL}/?cancelled=1`,
-  });
-  if (!order.email) body.delete('customer_email');
-  const r = await fetch('https://api.stripe.com/v1/checkout/sessions', {
-    method: 'POST',
+async function stripe(method, url, params) {
+  const r = await fetch(`https://api.stripe.com/v1/${url}`, {
+    method,
     headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, 'Content-Type': 'application/x-www-form-urlencoded' },
-    body,
+    body: params ? new URLSearchParams(params) : undefined,
   });
   const j = await r.json();
   if (!r.ok) throw new Error(j.error?.message || 'Stripe error');
@@ -121,68 +95,143 @@ function verifyStripe(raw, header) {
   return sig.length === parts.v1.length && crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(parts.v1));
 }
 
+// --- scheduling ---
+// key: Stripe PaymentIntent id (paid mode) or random id (free mode)
+const timers = new Map();
+const memOrders = new Map(); // free mode only
+
+function schedule(key, sendAt) {
+  if (timers.has(key)) return;
+  const wait = Math.max(0, Date.parse(sendAt) - Date.now());
+  timers.set(key, setTimeout(() => { timers.delete(key); fire(key); }, Math.min(wait, 2 ** 31 - 1)));
+}
+
+const WIPE = { 'metadata[phone]': '', 'metadata[text]': '', 'metadata[friend]': '' };
+
+async function fire(key) {
+  if (!STRIPE) {
+    const o = memOrders.get(key);
+    if (!o) return;
+    memOrders.delete(key);
+    try { await sendMessage(o); } catch (e) { console.error('send failed', key, e.message); }
+    return;
+  }
+  // paid mode: read the order back from Stripe so a webhook retry can't double-send
+  let pi;
+  try { pi = await stripe('GET', `payment_intents/${key}`); } catch (e) { console.error('stripe read failed', key, e.message); return; }
+  const m = pi.metadata || {};
+  if (pi.status !== 'succeeded' || m.mmb !== '1' || m.sent || m.failed) return;
+  if (Date.parse(m.sendAt) > Date.now() + 1000) return schedule(key, m.sendAt);
+  try {
+    await sendMessage(m);
+    await stripe('POST', `payment_intents/${key}`, { ...WIPE, 'metadata[sent]': new Date().toISOString() });
+  } catch (e) {
+    console.error('send failed, refunding', key, e.message);
+    try {
+      await stripe('POST', 'refunds', { payment_intent: key });
+      await stripe('POST', `payment_intents/${key}`, { ...WIPE, 'metadata[failed]': clean(e.message, 200) || 'failed' });
+    } catch (e2) { console.error('refund failed', key, e2.message); }
+  }
+}
+
+// After a restart, pick up any paid messages still waiting (last 8 days).
+async function resumeFromStripe() {
+  let after = '';
+  const since = Math.floor(Date.now() / 1000) - 8 * 86400;
+  for (let page = 0; page < 20; page++) {
+    const list = await stripe('GET', `payment_intents?limit=100&created[gte]=${since}${after ? `&starting_after=${after}` : ''}`);
+    for (const pi of list.data) {
+      const m = pi.metadata || {};
+      if (pi.status === 'succeeded' && m.mmb === '1' && !m.sent && !m.failed) schedule(pi.id, m.sendAt);
+    }
+    if (!list.has_more) break;
+    after = list.data[list.data.length - 1].id;
+  }
+}
+
 // --- app ---
 const app = express();
+app.disable('x-powered-by');
 
 app.post('/api/stripe-webhook', express.raw({ type: 'application/json' }), (req, res) => {
   const raw = req.body.toString('utf8');
   if (!verifyStripe(raw, req.headers['stripe-signature'])) return res.status(400).send('bad signature');
   const ev = JSON.parse(raw);
-  if (ev.type === 'checkout.session.completed' && ev.data.object.payment_status === 'paid') {
-    markPaid(ev.data.object.metadata?.orderId);
+  const s = ev.data?.object;
+  if (ev.type === 'checkout.session.completed' && s?.payment_status === 'paid' && s.payment_intent) {
+    fire(s.payment_intent); // reads metadata, sends now or schedules
   }
   res.json({ received: true });
 });
 
 app.use(express.json({ limit: '20kb' }));
+
+// Terms and privacy: fill in operator name/email from settings
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+for (const page of ['terms', 'privacy']) {
+  const tpl = fs.readFileSync(path.join(__dirname, 'pages', `${page}.html`), 'utf8');
+  const html = tpl.replaceAll('{{OPERATOR}}', esc(OPERATOR)).replaceAll('{{EMAIL}}', esc(CONTACT));
+  app.get([`/${page}`, `/${page}.html`], (_req, res) => res.type('html').send(html));
+}
+
 app.use(express.static(path.join(__dirname, 'public')));
 
-app.get('/api/config', (_req, res) => res.json({ price: PRICE, free: !STRIPE, liveSending: TWILIO, needsCode: !!ACCESS_CODE }));
+app.get('/api/config', (_req, res) => res.json({
+  price: PRICE, free: !STRIPE, liveSending: TWILIO, needsCode: !!ACCESS_CODE, senderIsName: SENDER_IS_NAME,
+}));
 
 app.post('/api/orders', async (req, res) => {
   const b = req.body || {};
   if (ACCESS_CODE && String(b.code || '').trim().toLowerCase() !== ACCESS_CODE.toLowerCase())
-    return res.status(403).json({ error: "Wrong access code. Bill only texts people he knows." });
+    return res.status(403).json({ error: 'Wrong access code. Bill only texts people he knows.' });
+  if (b.agree !== true) return res.status(400).json({ error: 'Tick the box to confirm the small print first.' });
   const phone = normPhone(b.phone);
   const text = clean(b.text, 480);
-  const friend = clean(b.friend, 30) || 'Bill';
+  const friend = clean(b.friend, 11) || 'Bill';
   if (!phone) return res.status(400).json({ error: "That phone number doesn't look right. Bill can't text it." });
   if (!text) return res.status(400).json({ error: 'Bill needs something to say.' });
   const sendAt = b.sendAt && !isNaN(Date.parse(b.sendAt)) ? new Date(b.sendAt) : new Date();
   if (sendAt - Date.now() > 7 * 864e5) return res.status(400).json({ error: "Bill doesn't plan more than a week ahead." });
+  if (overLimit(phone)) return res.status(429).json({ error: `That's ${MAX_PER_DAY} alibis in a day. Bill is starting to worry about you.` });
 
-  const today = Object.values(db.orders).filter(o => o.phone === phone && Date.now() - Date.parse(o.createdAt) < 864e5).length;
-  if (today >= MAX_PER_DAY) return res.status(429).json({ error: `That's ${MAX_PER_DAY} alibis in a day. Bill is starting to worry about you.` });
+  const order = { phone, friend, text, channel: b.channel === 'whatsapp' ? 'whatsapp' : 'sms', sendAt: sendAt.toISOString() };
 
-  // "sign up": users keyed by phone
-  const user = db.users[phone] || (db.users[phone] = { phone, createdAt: new Date().toISOString(), uses: 0 });
-  user.name = clean(b.name, 60) || user.name;
-  user.email = clean(b.email, 120) || user.email;
-  user.uses++;
+  if (!STRIPE) {
+    countUse(phone);
+    const id = crypto.randomBytes(8).toString('hex');
+    memOrders.set(id, order);
+    schedule(id, order.sendAt);
+    return res.json({ free: true, sendAt: order.sendAt });
+  }
 
-  const order = {
-    id: crypto.randomBytes(8).toString('hex'),
-    phone, friend, text,
-    channel: b.channel === 'whatsapp' ? 'whatsapp' : 'sms',
-    email: user.email, sendAt: sendAt.toISOString(),
-    status: 'pending', createdAt: new Date().toISOString(),
-  };
-  db.orders[order.id] = order;
-  save();
-
-  if (!STRIPE) { markPaid(order.id); return res.json({ id: order.id, demo: true, sendAt: order.sendAt }); }
   try {
-    const s = await stripeCheckout(order);
-    res.json({ id: order.id, checkoutUrl: s.url });
+    const email = clean(b.email, 120);
+    const params = {
+      mode: 'payment',
+      'line_items[0][quantity]': '1',
+      'line_items[0][price_data][currency]': 'gbp',
+      'line_items[0][price_data][unit_amount]': String(PRICE),
+      'line_items[0][price_data][product_data][name]': `A text from ${friend}`,
+      'payment_intent_data[metadata][mmb]': '1',
+      'payment_intent_data[metadata][phone]': order.phone,
+      'payment_intent_data[metadata][friend]': order.friend,
+      'payment_intent_data[metadata][text]': order.text,
+      'payment_intent_data[metadata][channel]': order.channel,
+      'payment_intent_data[metadata][sendAt]': order.sendAt,
+      success_url: `${BASE_URL}/?paid=1`,
+      cancel_url: `${BASE_URL}/?cancelled=1`,
+    };
+    if (/^\S+@\S+\.\S+$/.test(email)) params.customer_email = email;
+    const s = await stripe('POST', 'checkout/sessions', params);
+    countUse(phone);
+    res.json({ checkoutUrl: s.url });
   } catch (e) {
-    res.status(502).json({ error: e.message });
+    console.error('checkout failed', e.message);
+    res.status(502).json({ error: "Couldn't reach the payment page. Try again in a minute." });
   }
 });
 
-app.get('/api/orders/:id', (req, res) => {
-  const o = db.orders[req.params.id];
-  if (!o) return res.status(404).json({ error: 'not found' });
-  res.json({ status: o.status, sendAt: o.sendAt, friend: o.friend, channel: o.channel });
+app.listen(PORT, () => {
+  console.log(`My Mate Bill on ${BASE_URL} ${STRIPE ? '(taking payments)' : '(free mode)'} ${TWILIO ? '(sending texts)' : '(demo sending)'}`);
+  if (STRIPE) resumeFromStripe().catch(e => console.error('resume failed', e.message));
 });
-
-app.listen(PORT, () => console.log(`My Mate Bill on ${BASE_URL} ${STRIPE ? '' : '(demo payments)'} ${TWILIO ? '' : '(demo sending)'}`));

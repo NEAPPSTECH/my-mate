@@ -46,6 +46,9 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .pay{font:800 19px Archivo,sans-serif;background:var(--acc);color:#fff;border:0;border-radius:14px;padding:16px 22px;min-height:56px;cursor:pointer;width:100%}
 .pay:hover{filter:brightness(1.08)}
 .pay[disabled]{opacity:.6;cursor:wait}
+.agree{display:flex;gap:12px;align-items:flex-start;color:var(--ink);font-size:15px;line-height:1.45}
+.agree input{width:24px;height:24px;min-height:0;flex:none;margin:0;accent-color:var(--acc)}
+.agree a,footer a{color:var(--ink)}
 .err{color:#ff9b8f;font-size:15px;margin:0;min-height:1em}
 /* phone */
 .phonecol{position:sticky;top:24px}
@@ -100,9 +103,9 @@ footer p{margin:4px 0;max-width:75ch}
   <div class="wrap grid">
     <form id="f" novalidate>
       <fieldset>
-        <legend>Who's your mate?<small>The name Bill goes by. Save the number he texts from under this name.</small></legend>
+        <legend>Who's your mate?<small id="senderHint">The text arrives from this name. Up to 11 letters.</small></legend>
         <div class="row">
-          <label>Fake friend's name<input id="friend" value="Bill" maxlength="30" autocomplete="off"></label>
+          <label>Fake friend's name<input id="friend" value="Bill" maxlength="11" autocomplete="off"></label>
           <label>Real people you were with<input id="names" value="Dave, Priya" maxlength="80" placeholder="Dave, Priya" autocomplete="off"></label>
         </div>
       </fieldset>
@@ -146,14 +149,14 @@ footer p{margin:4px 0;max-width:75ch}
       </fieldset>
 
       <fieldset>
-        <legend>You<small>First time? This is your sign-up. We remember you on this device.</small></legend>
+        <legend>Receipt<small>Optional. No account needed: your details are remembered on this device only.</small></legend>
         <div class="row">
-          <label>Your name<input id="name" autocomplete="name"></label>
           <label>Email for the receipt<input id="email" type="email" autocomplete="email"></label>
         </div>
       </fieldset>
 
       <label id="codeWrap" hidden>Access code<small class="hint">Ask whoever sent you the link.</small><input id="code" autocomplete="off"></label>
+      <label class="agree"><input type="checkbox" id="agree"><span>I'm 18 or over, this is my own phone, and I agree to the <a href="terms" target="_blank">terms</a> and <a href="privacy" target="_blank">privacy notice</a>. I want my message sent at the time I chose, and understand I can't cancel it once it's sent.</span></label>
       <p class="err" id="err" role="alert"></p>
       <button class="pay" id="pay" type="submit">Pay £5 and send Bill in</button>
       <p class="hint" id="modeHint"></p>
@@ -183,7 +186,7 @@ footer p{margin:4px 0;max-width:75ch}
     <div class="steps">
       <div><div class="n">1</div><h3>Pick your story</h3><p>Boxing went 12 rounds. Someone's birthday. A sofa that wouldn't go up the stairs. Name the real people you were with so it rings true.</p></div>
       <div><div class="n">2</div><h3>Pay a fiver</h3><p>One payment, one message. No subscription, no "Bill Premium", no awkward bank statement line beyond a polite little charge.</p></div>
-      <div><div class="n">3</div><h3>Bill texts you</h3><p>Now, later, or before you even leave the house. Save his number as your fake friend's name and he just looks like a mate who's slightly too pleased you came out.</p></div>
+      <div><div class="n">3</div><h3>Bill texts you</h3><p>Now, later, or before you even leave the house. It arrives from your fake friend's name and reads like a mate who's slightly too pleased you came out.</p></div>
     </div>
   </div>
 </section>
@@ -192,6 +195,7 @@ footer p{margin:4px 0;max-width:75ch}
   <div class="wrap">
     <p>Bill is not a real person. Bill has never been to a boxing match. Bill does not attend birthdays.</p>
     <p>For harmless late nights only. If you need Bill for something properly dodgy, Bill would like you to have a word with yourself.</p>
+    <p><a href="terms">Terms of use</a> · <a href="privacy">Privacy notice</a> · 18+ only</p>
   </div>
 </footer>
 
@@ -247,7 +251,7 @@ try { store = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch {} };
 
 const st = { excuse: store.excuse || 'boxing', mode: 'post', channel: store.channel || 'sms', pick: 0, edited: false };
-for (const k of ['friend','names','phone','name','email','code']) if (store[k]) $(k).value = store[k];
+for (const k of ['friend','names','phone','email','code']) if (store[k]) $(k).value = store[k];
 
 let cfg = { free: false, price: 500, offline: true };
 
@@ -333,11 +337,12 @@ $('f').addEventListener('submit', async e => {
   if (!/^[+\d][\d\s()-]{8,}$/.test(phone)) { $('err').textContent = "Bill needs your mobile number. He can't text a pigeon."; $('phone').focus(); return; }
   if (!when) { $('err').textContent = 'Pick a time for Bill.'; $('at').focus(); return; }
   if (!$('text').value.trim()) { $('err').textContent = 'Bill needs something to say.'; return; }
+  if (!$('agree').checked) { $('err').textContent = 'Tick the box to confirm the small print first.'; $('agree').focus(); return; }
 
-  Object.assign(store, { friend: $('friend').value, names: $('names').value, phone, name: $('name').value, email: $('email').value, code: $('code').value, excuse: st.excuse, channel: st.channel });
+  Object.assign(store, { friend: $('friend').value, names: $('names').value, phone, email: $('email').value, code: $('code').value, excuse: st.excuse, channel: st.channel });
   persist();
 
-  const body = { friend: $('friend').value, text: $('text').value, phone, channel: st.channel, sendAt: when.toISOString(), name: $('name').value, email: $('email').value, code: $('code').value };
+  const body = { friend: $('friend').value, text: $('text').value, phone, channel: st.channel, sendAt: when.toISOString(), email: $('email').value, code: $('code').value, agree: $('agree').checked };
   const friend = $('friend').value.trim() || 'Bill';
 
   if (cfg.offline) {
@@ -362,6 +367,7 @@ renderChips(); setSeg('channel', st.channel); refreshText(true);
 fetch('/api/config').then(r => r.ok ? r.json() : Promise.reject()).then(c => {
   cfg = { ...c, offline: false }; preview(false);
   $('codeWrap').hidden = !c.needsCode;
+  if (!c.senderIsName) $('senderHint').textContent = "Save the number Bill texts from under this name.";
   $('modeHint').textContent = !c.liveSending ? 'Demo mode: nothing is actually sent.' : c.free ? 'Free while Bill is in testing. No card needed.' : '';
 }).catch(() => { $('modeHint').textContent = 'Preview of the app: nothing is charged or sent from here.'; });
 
