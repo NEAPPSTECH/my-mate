@@ -93,9 +93,9 @@ footer p{margin:4px 0;max-width:75ch}
         <svg width="52" height="52" viewBox="0 0 52 52" aria-hidden="true"><rect width="52" height="52" rx="16" fill="#6f86ff"/><path d="M12 18a6 6 0 0 1 6-6h16a6 6 0 0 1 6 6v10a6 6 0 0 1-6 6h-9l-7 6v-6a6 6 0 0 1-6-6z" fill="#fff"/><circle cx="20" cy="23" r="2.2" fill="#111317"/><circle cx="26" cy="23" r="2.2" fill="#111317"/><circle cx="32" cy="23" r="2.2" fill="#111317"/></svg>
         <h1>My Mate Bill</h1>
       </div>
-      <p class="sub">Tell Bill where you've "been". Bill texts you something that sounds exactly like a mate would. You leave your phone face-up on the kitchen counter. Bill takes it from there.</p>
+      <p class="sub">Tell Bill where you've "been" and he texts you like a mate who was there. Leave your phone face-up on the kitchen counter. Bill does the talking.</p>
     </div>
-    <div class="price"><b id="priceTag">£5</b> a go. Bill's not cheap, but he's discreet.</div>
+    <div class="price"><b id="priceTag">£5</b> a go. Bill isn't cheap, but he keeps his mouth shut.</div>
   </div>
 </header>
 
@@ -103,29 +103,29 @@ footer p{margin:4px 0;max-width:75ch}
   <div class="wrap grid">
     <form id="f" novalidate>
       <fieldset>
-        <legend>Who's your mate?<small id="senderHint">The text arrives from this name. Up to 11 letters.</small></legend>
+        <legend>Who's your mate?<small id="senderHint">Their name shows as the sender. 11 letters max.</small></legend>
         <div class="row">
-          <label>Fake friend's name<input id="friend" value="Bill" maxlength="11" autocomplete="off"></label>
-          <label>Real people you were with<input id="names" value="Dave, Priya" maxlength="80" placeholder="Dave, Priya" autocomplete="off"></label>
+          <label>Your mate's name<input id="friend" value="Bill" maxlength="11" autocomplete="off"></label>
+          <label>Who you were actually with<input id="names" value="Dave, Priya" maxlength="80" placeholder="Dave, Priya" autocomplete="off"></label>
         </div>
       </fieldset>
 
       <fieldset>
-        <legend>The excuse</legend>
+        <legend>The story</legend>
         <div class="chips" id="excuses" role="group" aria-label="Excuse"></div>
-        <label id="customWrap" hidden>What's the story?<input id="custom" maxlength="80" placeholder="e.g. a christening that turned into a karaoke night"></label>
+        <label id="customWrap" hidden>Go on then, what was it?<input id="custom" maxlength="80" placeholder="e.g. a christening that turned into a karaoke night"></label>
       </fieldset>
 
       <fieldset>
-        <legend>Cover or get ahead of it?<small>After the fact, or plant the seed before you go out.</small></legend>
+        <legend>Before or after?<small>Cover your tracks, or lay the groundwork before you head out.</small></legend>
         <div class="seg" id="mode" role="group" aria-label="Timing">
           <button type="button" data-v="post" aria-pressed="true">Cover me (after)</button>
-          <button type="button" data-v="pre" aria-pressed="false">Pre-empt it (before)</button>
+          <button type="button" data-v="pre" aria-pressed="false">Get ahead of it (before)</button>
         </div>
       </fieldset>
 
       <fieldset>
-        <legend>The message<small>Bill wrote this. Tweak it if he's got your voice wrong.</small></legend>
+        <legend>What Bill says<small>His first draft. Change anything that doesn't sound like your mates.</small></legend>
         <textarea id="text" maxlength="480"></textarea>
       </fieldset>
 
@@ -149,14 +149,14 @@ footer p{margin:4px 0;max-width:75ch}
       </fieldset>
 
       <fieldset>
-        <legend>Receipt<small>Optional. No account needed: your details are remembered on this device only.</small></legend>
+        <legend>Receipt<small>Optional. No account: your details are only remembered on this device.</small></legend>
         <div class="row">
           <label>Email for the receipt<input id="email" type="email" autocomplete="email"></label>
         </div>
       </fieldset>
 
-      <label id="codeWrap" hidden>Access code<small class="hint">Ask whoever sent you the link.</small><input id="code" autocomplete="off"></label>
-      <label class="agree"><input type="checkbox" id="agree"><span>I'm 18 or over, this is my own phone, and I agree to the <a href="terms" target="_blank">terms</a> and <a href="privacy" target="_blank">privacy notice</a>. I want my message sent at the time I chose, and understand I can't cancel it once it's sent.</span></label>
+      <label id="codeWrap" hidden>Access code<small class="hint">Whoever sent you the link has it.</small><input id="code" autocomplete="off"></label>
+      <label class="agree"><input type="checkbox" id="agree"><span>I'm 18 or over, this is my own phone, and I accept the <a href="terms" target="_blank">terms</a> and <a href="privacy" target="_blank">privacy notice</a>. I want my message sent at the time I picked, and I understand I can't cancel it once it's gone.</span></label>
       <p class="err" id="err" role="alert"></p>
       <button class="pay" id="pay" type="submit">Pay £5 and send Bill in</button>
       <p class="hint" id="modeHint"></p>
@@ -174,7 +174,7 @@ footer p{margin:4px 0;max-width:75ch}
         </div>
       </div>
       <div class="tools">
-        <button type="button" class="ghost" id="reroll">Bill, try another one</button>
+        <button type="button" class="ghost" id="reroll">Another one, Bill</button>
       </div>
     </aside>
   </div>
@@ -184,17 +184,17 @@ footer p{margin:4px 0;max-width:75ch}
   <div class="wrap">
     <h2>How it works</h2>
     <div class="steps">
-      <div><div class="n">1</div><h3>Pick your story</h3><p>Boxing went 12 rounds. Someone's birthday. A sofa that wouldn't go up the stairs. Name the real people you were with so it rings true.</p></div>
-      <div><div class="n">2</div><h3>Pay a fiver</h3><p>One payment, one message. No subscription, no "Bill Premium", no awkward bank statement line beyond a polite little charge.</p></div>
-      <div><div class="n">3</div><h3>Bill texts you</h3><p>Now, later, or before you even leave the house. It arrives from your fake friend's name and reads like a mate who's slightly too pleased you came out.</p></div>
+      <div><div class="n">1</div><h3>Pick a story</h3><p>The boxing went twelve rounds. A birthday got out of hand. A sofa would not go up the stairs. Add the real people you were with and it holds together.</p></div>
+      <div><div class="n">2</div><h3>Pay a fiver</h3><p>One payment, one text. No subscription, no account, no "Bill Premium".</p></div>
+      <div><div class="n">3</div><h3>Bill texts you</h3><p>Now, later, or before you've left the house. It comes from your mate's name and reads like someone slightly too pleased you came out.</p></div>
     </div>
   </div>
 </section>
 
 <footer class="band">
   <div class="wrap">
-    <p>Bill is not a real person. Bill has never been to a boxing match. Bill does not attend birthdays.</p>
-    <p>For harmless late nights only. If you need Bill for something properly dodgy, Bill would like you to have a word with yourself.</p>
+    <p>Bill is not a real person. He has never been to the boxing and he doesn't do birthdays.</p>
+    <p>For harmless late nights only. If you need Bill for anything properly dodgy, he'd like you to have a word with yourself.</p>
     <p><a href="terms">Terms of use</a> · <a href="privacy">Privacy notice</a> · 18+ only</p>
   </div>
 </footer>
@@ -335,9 +335,9 @@ $('f').addEventListener('submit', async e => {
   const phone = $('phone').value.trim();
   const when = sendTime();
   if (!/^[+\d][\d\s()-]{8,}$/.test(phone)) { $('err').textContent = "Bill needs your mobile number. He can't text a pigeon."; $('phone').focus(); return; }
-  if (!when) { $('err').textContent = 'Pick a time for Bill.'; $('at').focus(); return; }
+  if (!when) { $('err').textContent = 'When should Bill text? Pick a time.'; $('at').focus(); return; }
   if (!$('text').value.trim()) { $('err').textContent = 'Bill needs something to say.'; return; }
-  if (!$('agree').checked) { $('err').textContent = 'Tick the box to confirm the small print first.'; $('agree').focus(); return; }
+  if (!$('agree').checked) { $('err').textContent = 'Tick the box first. Bill\'s lawyer insists.'; $('agree').focus(); return; }
 
   Object.assign(store, { friend: $('friend').value, names: $('names').value, phone, email: $('email').value, code: $('code').value, excuse: st.excuse, channel: st.channel });
   persist();
@@ -347,7 +347,7 @@ $('f').addEventListener('submit', async e => {
 
   if (cfg.offline) {
     preview(true);
-    toast(`Preview only: in the live app you'd pay £5 here and ${friend} would text ${phone} at ${hhmm(when)}.`);
+    toast(`Preview only. In the live app you'd pay £5 here and ${friend} would text ${phone} at ${hhmm(when)}.`);
     return;
   }
   $('pay').disabled = true;
@@ -368,11 +368,11 @@ fetch('/api/config').then(r => r.ok ? r.json() : Promise.reject()).then(c => {
   cfg = { ...c, offline: false }; preview(false);
   $('codeWrap').hidden = !c.needsCode;
   if (!c.senderIsName) $('senderHint').textContent = "Save the number Bill texts from under this name.";
-  $('modeHint').textContent = !c.liveSending ? 'Demo mode: nothing is actually sent.' : c.free ? 'Free while Bill is in testing. No card needed.' : '';
+  $('modeHint').textContent = !c.liveSending ? 'Demo mode: nothing is actually sent.' : c.free ? 'Free while Bill\'s in testing. No card needed.' : '';
 }).catch(() => { $('modeHint').textContent = 'Preview of the app: nothing is charged or sent from here.'; });
 
 const q = new URLSearchParams(location.search);
-if (q.get('paid')) toast(`Paid. ${store.friend || 'Bill'} is on it. Act natural.`);
+if (q.get('paid')) toast(`Paid. ${store.friend || 'Bill'}'s on it. Act natural.`);
 if (q.get('cancelled')) toast("Payment cancelled. You're on your own, pal.");
 }
 </script>

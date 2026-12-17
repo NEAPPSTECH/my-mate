@@ -184,7 +184,7 @@ app.post('/api/orders', async (req, res) => {
   const b = req.body || {};
   if (ACCESS_CODE && String(b.code || '').trim().toLowerCase() !== ACCESS_CODE.toLowerCase())
     return res.status(403).json({ error: 'Wrong access code. Bill only texts people he knows.' });
-  if (b.agree !== true) return res.status(400).json({ error: 'Tick the box to confirm the small print first.' });
+  if (b.agree !== true) return res.status(400).json({ error: "Tick the box first. Bill's lawyer insists." });
   const phone = normPhone(b.phone);
   const text = clean(b.text, 480);
   const friend = clean(b.friend, 11) || 'Bill';
